@@ -1,0 +1,2 @@
+StopLoss=
+TakeProfit=1

@@ -1,0 +1,14 @@
+# History Operations (Step 10) - MT5 trade-history sync.
+# Output: Data/History Operations/deals_history.csv + orders_history.csv
+# (consolidated: merged and deduped on ticket every run).
+
+# Initial backfill window on the very first run (days).
+lookback_days = 30
+
+# Skip the sync when the files were updated within this many minutes.
+# 0 = sync on every cycle.
+refresh_minutes = 15
+
+# What to download.
+download_deals = true
+download_orders = true

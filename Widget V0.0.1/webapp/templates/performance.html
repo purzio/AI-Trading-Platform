@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>AI Trading Agent - Performance Review</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+
+<header class="topbar">
+  <h1>AI Trading Agent - Performance Review</h1>
+  <nav class="page-nav">
+    <a href="/">Technical Analysis</a>
+    <a href="/performance" class="active">Performance Review</a>
+  </nav>
+</header>
+
+<div id="error-banner" class="error-banner" hidden></div>
+<div id="no-report" class="info-banner" hidden></div>
+
+<section class="summary-cards" id="summary-cards" hidden>
+  <div class="card">
+    <div class="card-label">Closed trades</div>
+    <div class="card-value" id="card-trades">—</div>
+  </div>
+  <div class="card">
+    <div class="card-label">Total net P/L</div>
+    <div class="card-value" id="card-net">—</div>
+  </div>
+  <div class="card">
+    <div class="card-label">First trade</div>
+    <div class="card-value small" id="card-first">—</div>
+  </div>
+  <div class="card">
+    <div class="card-label">Last trade</div>
+    <div class="card-value small" id="card-last">—</div>
+  </div>
+</section>
+
+<section class="block" id="block-magic" hidden>
+  <h2>By Strategy (magic number)</h2>
+  <table class="data-table perf-table">
+    <thead><tr id="head-magic"></tr></thead>
+    <tbody id="rows-magic"></tbody>
+  </table>
+  <p class="note" id="low-sample-note" hidden>
+    ⚠ Rows marked <span class="badge-low">LOW SAMPLE</span> have too few
+    trades for reliable statistics — treat their numbers as provisional.
+  </p>
+</section>
+
+<section class="block" id="block-symbol" hidden>
+  <h2>By Symbol</h2>
+  <table class="data-table perf-table">
+    <thead><tr id="head-symbol"></tr></thead>
+    <tbody id="rows-symbol"></tbody>
+  </table>
+</section>
+
+<section class="block" id="block-magic-symbol" hidden>
+  <h2>By Strategy &times; Symbol</h2>
+  <table class="data-table perf-table">
+    <thead><tr id="head-magic-symbol"></tr></thead>
+    <tbody id="rows-magic-symbol"></tbody>
+  </table>
+</section>
+
+<section class="block" id="block-weekday" hidden>
+  <h2>By Weekday (open time)</h2>
+  <table class="data-table perf-table">
+    <thead><tr id="head-weekday"></tr></thead>
+    <tbody id="rows-weekday"></tbody>
+  </table>
+</section>
+
+<footer class="footer">
+  <span>Report generated: <span id="as-of">—</span></span>
+  <span>Source: Data/Performance Review/performance_report.json (Step 11)</span>
+  <span>Refresh: every 60s</span>
+</footer>
+
+<script>
+const MONEY_COLS = new Set([
+  "net_profit", "gross_profit", "gross_loss", "avg_win", "avg_loss",
+  "expectancy", "largest_win", "largest_loss",
+]);
+
+const COLUMNS = {
+  magic: [
+    ["magic", "Magic"], ["strategy", "Strategy"], ["trades", "Trades"],
+    ["win_rate_pct", "Win %"], ["net_profit", "Net P/L"],
+    ["gross_profit", "Gross +"], ["gross_loss", "Gross -"],
+    ["profit_factor", "PF"], ["expectancy", "Expectancy"],
+    ["max_drawdown", "Max DD"], ["low_sample", ""],
+  ],
+  symbol: [
+    ["symbol", "Symbol"], ["trades", "Trades"], ["win_rate_pct", "Win %"],
+    ["net_profit", "Net P/L"], ["profit_factor", "PF"],
+    ["expectancy", "Expectancy"], ["max_drawdown", "Max DD"],
+  ],
+  magic_symbol: [
+    ["magic", "Magic"], ["symbol", "Symbol"], ["trades", "Trades"],
+    ["win_rate_pct", "Win %"], ["net_profit", "Net P/L"],
+    ["profit_factor", "PF"],
+  ],
+  weekday: [
+    ["weekday", "Weekday"], ["trades", "Trades"], ["win_rate_pct", "Win %"],
+    ["net_profit", "Net P/L"], ["profit_factor", "PF"],
+  ],
+};
+
+function cellHtml(col, value) {
+  if (col === "low_sample") {
+    return value ? '<td><span class="badge-low">LOW SAMPLE</span></td>' : "<td></td>";
+  }
+  if (value === null || value === undefined) return '<td class="num">—</td>';
+  if (MONEY_COLS.has(col)) {
+    const cls = value > 0 ? "pos" : (value < 0 ? "neg" : "");
+    return `<td class="num ${cls}">${Number(value).toFixed(2)}</td>`;
+  }
+  if (col === "profit_factor") {
+    const cls = value >= 1 ? "pos" : "neg";
+    return `<td class="num ${cls}">${value}</td>`;
+  }
+  if (col === "win_rate_pct" || col === "max_drawdown" || col === "trades"
+      || col === "magic") {
+    return `<td class="num">${value}</td>`;
+  }
+  return `<td>${value}</td>`;
+}
+
+function renderTable(key, rows) {
+  const cols = COLUMNS[key];
+  document.getElementById(`head-${key.replace("_", "-")}`).innerHTML =
+    cols.map(([c, label]) =>
+      `<th class="${MONEY_COLS.has(c) || c === "trades" ? "num" : ""}">${label}</th>`
+    ).join("");
+  document.getElementById(`rows-${key.replace("_", "-")}`).innerHTML =
+    rows.map(r => "<tr>" + cols.map(([c]) => cellHtml(c, r[c])).join("") + "</tr>").join("");
+}
+
+function show(id, visible) { document.getElementById(id).hidden = !visible; }
+
+async function refresh() {
+  try {
+    const res = await fetch("/api/performance");
+    const data = await res.json();
+
+    if (data.status === "no_report" || data.status === "no_closed_trades") {
+      const b = document.getElementById("no-report");
+      b.textContent = data.message ||
+        "No closed trades yet - the report fills in once trades complete.";
+      b.hidden = false;
+      ["summary-cards", "block-magic", "block-symbol",
+       "block-magic-symbol", "block-weekday"].forEach(id => show(id, false));
+      return;
+    }
+    if (data.status !== "ok") {
+      throw new Error(data.message || "Report unavailable");
+    }
+    document.getElementById("no-report").hidden = true;
+    document.getElementById("error-banner").hidden = true;
+
+    const w = data.window;
+    document.getElementById("card-trades").textContent = w.closed_trades;
+    const netEl = document.getElementById("card-net");
+    netEl.textContent = Number(w.total_net_profit).toFixed(2);
+    netEl.className = "card-value " + (w.total_net_profit >= 0 ? "pos" : "neg");
+    document.getElementById("card-first").textContent = w.first_trade;
+    document.getElementById("card-last").textContent = w.last_trade;
+    show("summary-cards", true);
+
+    renderTable("magic", data.tables.by_magic || []);
+    renderTable("symbol", data.tables.by_symbol || []);
+    renderTable("magic_symbol", data.tables.by_magic_symbol || []);
+    renderTable("weekday", data.tables.by_weekday || []);
+    ["block-magic", "block-symbol", "block-magic-symbol", "block-weekday"]
+      .forEach(id => show(id, true));
+
+    show("low-sample-note",
+         (data.tables.by_magic || []).some(r => r.low_sample));
+
+    document.getElementById("as-of").textContent =
+      data.report_file_mtime || data.generated_at || "—";
+  } catch (e) {
+    const b = document.getElementById("error-banner");
+    b.textContent = e.message || String(e);
+    b.hidden = false;
+  }
+}
+
+refresh();
+setInterval(refresh, 60_000);
+</script>
+
+</body>
+</html>

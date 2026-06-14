@@ -1,0 +1,7 @@
+# Backtester (lab tool, not a pipeline step). Run: Backtest V0.0.1/run_backtest.bat
+# P/L unit = R (entry-to-SL distance = 1R).
+strength_min = 50
+cost_r = 0.05
+step = 1
+warmup_bars = 64
+ai_mode = proxy

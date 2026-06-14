@@ -1,0 +1,22 @@
+# Strategy Lab - experimental AI-augmented strategy variants.
+# Consumed by AI Srategy V0.1.7/main.py.
+#
+# Magic 600 = "AI SuperTrend": whenever the synthesis engine selects the
+# source strategy (default 400 = SuperTrend) and the AI analyses agree on
+# the direction, a SECOND operation file is written with magic 600.
+# Running 400 and 600 in parallel lets the Performance Review compare them:
+# the difference between their stats is the AI's measured contribution.
+#
+# NOTE: when both fire, the symbol carries two positions (double exposure
+# on agreed signals). Reduce Risk Sizing or disable here if undesired.
+
+magic600_enabled = true
+
+# Which engine-selected magic the AI gate piggybacks on.
+magic600_source_magic = 400
+
+# Which timeframes' AI analyses get a vote (must be among D1,H4,H1,M30,M15).
+magic600_timeframes = M15, H1
+
+# How many of those timeframes must agree with the trade direction.
+magic600_min_agreement = 1

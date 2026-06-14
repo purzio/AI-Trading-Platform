@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>AI Trading Agent - Technical Analysis</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+
+<header class="topbar">
+  <h1>AI Trading Agent - Technical Analysis</h1>
+  <nav class="page-nav">
+    <a href="/" class="active">Technical Analysis</a>
+    <a href="/performance">Performance Review</a>
+  </nav>
+  <div class="symbol-picker">
+    <label for="symbol">Symbol</label>
+    <select id="symbol">
+      {% for s in symbols %}
+        <option value="{{ s }}" {% if s == default_symbol %}selected{% endif %}>{{ s }}</option>
+      {% endfor %}
+    </select>
+  </div>
+</header>
+
+<nav class="tf-tabs" id="tf-tabs">
+  {% for tf in timeframes %}
+    <button class="tf-tab {% if tf.key == default_tf %}active{% endif %}"
+            data-tf="{{ tf.key }}">
+      <span class="tf-label">{{ tf.label }}</span>
+      <span class="tf-verdict" data-verdict-tab="{{ tf.key }}">—</span>
+    </button>
+  {% endfor %}
+</nav>
+
+<div id="error-banner" class="error-banner" hidden></div>
+
+<section class="gauges">
+  <div class="gauge-card">
+    <h3>Technical Indicators</h3>
+    {% include "_gauge.svg" %}
+    <div class="gauge-verdict" id="gauge-verdict-ti">—</div>
+  </div>
+  <div class="gauge-card">
+    <h3>Summary</h3>
+    {% include "_gauge.svg" %}
+    <div class="gauge-verdict big" id="gauge-verdict-overall">—</div>
+  </div>
+  <div class="gauge-card">
+    <h3>Moving Averages</h3>
+    {% include "_gauge.svg" %}
+    <div class="gauge-verdict" id="gauge-verdict-ma">—</div>
+  </div>
+</section>
+
+<section class="summary-row">
+  <h2>Summary: <span id="overall-verdict" class="verdict">—</span></h2>
+  <table class="summary-table">
+    <tbody>
+      <tr>
+        <td>Moving Averages:</td>
+        <td class="verdict" id="ma-verdict">—</td>
+        <td>Buy: <strong id="ma-buy">—</strong></td>
+        <td>Sell: <strong id="ma-sell">—</strong></td>
+      </tr>
+      <tr>
+        <td>Technical Indicators:</td>
+        <td class="verdict" id="ti-verdict">—</td>
+        <td>Buy: <strong id="ti-buy">—</strong></td>
+        <td>Sell: <strong id="ti-sell">—</strong></td>
+      </tr>
+    </tbody>
+  </table>
+</section>
+
+<section class="block">
+  <h2>Technical Indicators</h2>
+  <table class="data-table">
+    <thead>
+      <tr><th>Name</th><th class="num">Value</th><th class="act">Action</th></tr>
+    </thead>
+    <tbody id="ti-rows"></tbody>
+  </table>
+</section>
+
+<section class="block">
+  <h2>Moving Averages</h2>
+  <table class="data-table ma-table">
+    <thead>
+      <tr>
+        <th>Name</th>
+        <th class="num">Simple</th><th class="act">Action</th>
+        <th class="num">Exponential</th><th class="act">Action</th>
+      </tr>
+    </thead>
+    <tbody id="ma-rows"></tbody>
+  </table>
+</section>
+
+<section class="block">
+  <h2>Pivot Points</h2>
+  <table class="data-table pivot-table">
+    <thead>
+      <tr><th>Name</th><th>S3</th><th>S2</th><th>S1</th><th>Pivot</th><th>R1</th><th>R2</th><th>R3</th></tr>
+    </thead>
+    <tbody id="pivot-rows"></tbody>
+  </table>
+</section>
+
+<footer class="footer">
+  <span>Last update: <span id="as-of">—</span></span>
+  <span>Last close: <span id="last-close">—</span></span>
+  <span>Refresh: every 30s</span>
+</footer>
+
+<script>
+const VERDICT_CLASS = {
+  "Strong Buy":  "strong-buy",
+  "Buy":         "buy",
+  "Neutral":     "neutral",
+  "Sell":        "sell",
+  "Strong Sell": "strong-sell",
+};
+const VERDICT_ANGLE = {
+  "Strong Sell": -75, "Sell": -40, "Neutral": 0, "Buy": 40, "Strong Buy": 75,
+};
+
+let currentAbort = null;
+let pollTimer = null;
+
+function setText(id, txt) { document.getElementById(id).textContent = txt; }
+
+function applyVerdict(id, verdict) {
+  const el = document.getElementById(id);
+  el.textContent = verdict;
+  el.className = el.className.replace(/\b(strong-buy|buy|neutral|sell|strong-sell)\b/g, "").trim();
+  el.classList.add(VERDICT_CLASS[verdict] || "neutral");
+  if (!el.classList.contains("verdict") && !el.classList.contains("gauge-verdict")) {
+    el.classList.add("verdict");
+  }
+}
+
+function rotateGauge(cardIndex, verdict) {
+  const cards = document.querySelectorAll(".gauge-card");
+  const needle = cards[cardIndex].querySelector(".gauge-needle");
+  if (!needle) return;
+  const angle = VERDICT_ANGLE[verdict] ?? 0;
+  needle.setAttribute("transform", `rotate(${angle} 90 90)`);
+  needle.style.stroke = getComputedStyle(document.documentElement)
+    .getPropertyValue(`--${VERDICT_CLASS[verdict] || "neutral"}`).trim() || "#444";
+}
+
+function fmt(n) {
+  if (n === null || n === undefined || Number.isNaN(n)) return "—";
+  if (Math.abs(n) >= 1000) return n.toFixed(2);
+  if (Math.abs(n) >= 1)    return n.toFixed(4);
+  return n.toFixed(4);
+}
+
+function actionCell(action) {
+  const cls = {
+    "Buy": "buy", "Sell": "sell", "Neutral": "neutral",
+    "Overbought": "neutral", "Oversold": "neutral",
+    "Less Volatility": "neutral", "More Volatility": "neutral",
+  }[action] || "neutral";
+  return `<td class="act ${cls}">${action}</td>`;
+}
+
+function renderIndicators(rows) {
+  const html = rows.map(r =>
+    `<tr><td>${r.name}</td><td class="num">${fmt(r.value)}</td>${actionCell(r.action)}</tr>`
+  ).join("");
+  document.getElementById("ti-rows").innerHTML = html;
+}
+
+function renderMAs(rows) {
+  const html = rows.map(r =>
+    `<tr><td>${r.name}</td>` +
+    `<td class="num">${fmt(r.simple.value)}</td>${actionCell(r.simple.action)}` +
+    `<td class="num">${fmt(r.exponential.value)}</td>${actionCell(r.exponential.action)}</tr>`
+  ).join("");
+  document.getElementById("ma-rows").innerHTML = html;
+}
+
+function renderPivots(pivots) {
+  const order = ["Classic", "Fibonacci", "Camarilla", "Woodie's", "DeMark's"];
+  const html = order.filter(k => pivots[k]).map(k => {
+    const p = pivots[k];
+    const cell = v => `<td>${v === null || v === undefined || Number.isNaN(v) ? "—" : fmt(v)}</td>`;
+    return `<tr><td>${k}</td>${cell(p.S3)}${cell(p.S2)}${cell(p.S1)}` +
+           `<td class="pivot">${fmt(p.P)}</td>${cell(p.R1)}${cell(p.R2)}${cell(p.R3)}</tr>`;
+  }).join("");
+  document.getElementById("pivot-rows").innerHTML = html;
+}
+
+function showError(msg) {
+  const b = document.getElementById("error-banner");
+  b.textContent = msg;
+  b.hidden = false;
+}
+function clearError() { document.getElementById("error-banner").hidden = true; }
+
+async function refresh() {
+  if (currentAbort) currentAbort.abort();
+  currentAbort = new AbortController();
+  const symbol = document.getElementById("symbol").value;
+  const tf = document.querySelector(".tf-tab.active").dataset.tf;
+  try {
+    const res = await fetch(`/api/analysis?symbol=${symbol}&timeframe=${tf}`,
+                             { signal: currentAbort.signal });
+    const data = await res.json();
+    if (!res.ok) { showError(data.error || "Request failed"); return; }
+    clearError();
+
+    renderIndicators(data.indicators);
+    renderMAs(data.moving_averages);
+    renderPivots(data.pivots);
+
+    const ti = data.summary.indicators;
+    const ma = data.summary.moving_averages;
+    const ov = data.summary.overall;
+
+    applyVerdict("ti-verdict", ti.verdict);
+    applyVerdict("ma-verdict", ma.verdict);
+    applyVerdict("overall-verdict", ov.verdict);
+    applyVerdict("gauge-verdict-ti", ti.verdict);
+    applyVerdict("gauge-verdict-ma", ma.verdict);
+    applyVerdict("gauge-verdict-overall", ov.verdict);
+
+    rotateGauge(0, ti.verdict);
+    rotateGauge(1, ov.verdict);
+    rotateGauge(2, ma.verdict);
+
+    setText("ti-buy", ti.buy); setText("ti-sell", ti.sell);
+    setText("ma-buy", ma.buy); setText("ma-sell", ma.sell);
+    setText("as-of", new Date(data.summary.as_of).toLocaleString());
+    setText("last-close", fmt(data.summary.last_close));
+
+    const chip = document.querySelector(`[data-verdict-tab="${tf}"]`);
+    if (chip) {
+      chip.textContent = ov.verdict;
+      chip.className = "tf-verdict " + (VERDICT_CLASS[ov.verdict] || "neutral");
+    }
+  } catch (e) {
+    if (e.name !== "AbortError") showError(e.message || String(e));
+  }
+}
+
+document.getElementById("tf-tabs").addEventListener("click", (e) => {
+  const btn = e.target.closest(".tf-tab");
+  if (!btn) return;
+  document.querySelectorAll(".tf-tab").forEach(b => b.classList.remove("active"));
+  btn.classList.add("active");
+  refresh();
+});
+document.getElementById("symbol").addEventListener("change", refresh);
+
+refresh();
+pollTimer = setInterval(refresh, 30_000);
+</script>
+
+</body>
+</html>

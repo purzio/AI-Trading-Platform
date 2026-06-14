@@ -1,0 +1,9 @@
+# Performance Review (Step 11) - per-strategy attribution from
+# Data/History Operations/deals_history.csv.
+# Output: Data/Performance Review/performance_report.{json,txt}
+
+# Re-generate at most this often (also re-runs whenever new deals arrive).
+refresh_minutes = 60
+
+# Rows with fewer trades than this are flagged low_sample in the report.
+min_trades_warning = 20

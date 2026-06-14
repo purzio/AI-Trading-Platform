@@ -1,0 +1,7 @@
+# Widget V0.0.1 — extra dependencies
+# These are also rolled into the project-root requirements.txt so
+# `setup.bat` at the project root covers them. This file exists so the
+# widget folder is self-describing if you ever vendor it elsewhere.
+Flask>=3.0.0
+pandas>=2.0.0
+numpy>=1.24.0

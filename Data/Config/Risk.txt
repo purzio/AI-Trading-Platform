@@ -1,0 +1,3 @@
+mode=percent
+value=1.0
+max_lot=0.0

@@ -1,0 +1,6 @@
+model = deepseek-reasoner
+temperature = 0
+max_tokens = 4000
+daily_token_budget = 200000
+multi_timeframe = true
+mtf_timeframes = D1, H4, H1

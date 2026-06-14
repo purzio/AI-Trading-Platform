@@ -1,0 +1,15 @@
+# Per-strategy tunable parameters.
+# Read by the strategy classes at process start - live picks up edits on
+# the next pipeline cycle; the backtester reads them per run, and the
+# sweep harness (sweep_400.py) overrides them in-memory per combo.
+#
+# Keys are prefixed by the strategy magic number.
+#
+# 2026-06-13 sweep study (Data/Backtest/study_400_sltp/study_report.txt):
+#   current 1.8/2.4 was the WORST grid cell in both AI modes.
+#   Candidate "balanced":   400_sl=1.8, 400_tp=1.8  (PF 1.85 proxy / 2.30 replay, lowest DD)
+#   Candidate "aggressive": 400_sl=1.2, 400_tp=3.6  (PF 2.35 proxy / 2.66 replay, 13% win rate)
+
+# Magic 400 - SuperTrend: stop/target distances as ATR multiples.
+400_sl_atr_multiplier = 1.8
+400_tp_atr_multiplier = 2.4

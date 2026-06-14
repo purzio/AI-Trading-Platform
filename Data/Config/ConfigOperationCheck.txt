@@ -1,0 +1,9 @@
+active_magic_numbers = 100, 200, 300, 400, 500, 600
+MAX profit 100 = 5
+MAX profit 200 = 5
+MAX profit 300 = 5
+MAX profit 400 = 5
+MAX profit 500 = 5
+MAX profit 600 = 5
+MAX Profit per Day= 5
+MAX Loss per Day= 5

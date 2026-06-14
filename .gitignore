@@ -1,0 +1,38 @@
+# ── Secrets / credentials ─────────────────────────────
+# Never commit a real API key. The GUI writes the key to
+# AI AgentV0.1.3/DEEPSEEK_API_KEY.env (ignored below).
+*.env
+!*.env.example
+
+# ── Python ────────────────────────────────────────────
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+
+# ── Runtime state (auto-generated) ────────────────────
+**/widget_state.json
+**/token_usage.json
+Data/Config/ScheduleAndTime.state.txt
+
+# ── Generated data: market data, AI outputs, signals, ──
+#    trade history, reports, backtest runs, logs, caches.
+Data/Market Data/
+Data/Data Result AI Analysis/
+Data/History Operations/
+Data/Operations/
+Data/OperationsDone/
+Data/OperationsOld/
+Data/OperationTarget/
+Data/TimeAndSchedule/
+Data/Backtest/
+Data/Performance Review/
+**/Logs/
+
+# ── Editor / IDE / OS ─────────────────────────────────
+.claude/
+.vscode/
+.idea/
+Thumbs.db
+desktop.ini

@@ -1,0 +1,11 @@
+MetaTrader5
+pandas
+numpy
+requests
+python-dotenv
+openai
+Flask
+tzdata
+# truststore needs Python >= 3.10; skipped automatically on 3.9 (it is an
+# optional TLS helper - calendar_client.py falls back to certifi without it).
+truststore; python_version >= "3.10"

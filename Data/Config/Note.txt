@@ -1,0 +1,8 @@
+File, Content Example, Purpose
+
+Symbols.txt, Purpose : "List of assets to scan (BTCUSD.a,ETHUSD.a,etc)."
+
+TimeFrameCount.txt,Purpose :  "Number of bars to download (100, 500,1000,etc.)."
+
+Timeframe.txt,Purpose : M15,"The chart period (M1, M5, H1, etc.)."
+

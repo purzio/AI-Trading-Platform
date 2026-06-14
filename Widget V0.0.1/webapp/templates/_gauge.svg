@@ -1,0 +1,23 @@
+<svg class="gauge" viewBox="0 0 180 110" xmlns="http://www.w3.org/2000/svg">
+  <!-- Strong Sell -->
+  <path d="M 15 90 A 75 75 0 0 1 41 36" fill="none" stroke="#b91c1c" stroke-width="14"/>
+  <!-- Sell -->
+  <path d="M 41 36 A 75 75 0 0 1 78 17"  fill="none" stroke="#f87171" stroke-width="14"/>
+  <!-- Neutral -->
+  <path d="M 78 17 A 75 75 0 0 1 102 17" fill="none" stroke="#d4d4d8" stroke-width="14"/>
+  <!-- Buy -->
+  <path d="M 102 17 A 75 75 0 0 1 139 36" fill="none" stroke="#86efac" stroke-width="14"/>
+  <!-- Strong Buy -->
+  <path d="M 139 36 A 75 75 0 0 1 165 90" fill="none" stroke="#15803d" stroke-width="14"/>
+
+  <!-- Needle -->
+  <line class="gauge-needle" x1="90" y1="90" x2="90" y2="30"
+        stroke="#444" stroke-width="3" stroke-linecap="round"
+        transform="rotate(0 90 90)"/>
+  <circle cx="90" cy="90" r="5" fill="#222"/>
+
+  <!-- Labels -->
+  <text x="6"   y="105" class="gauge-tick">Strong Sell</text>
+  <text x="174" y="105" class="gauge-tick" text-anchor="end">Strong Buy</text>
+  <text x="90"  y="11"  class="gauge-tick" text-anchor="middle">Neutral</text>
+</svg>

@@ -1,0 +1,6 @@
+EURUSD.a
+US30.a
+XAUUSD.a
+USTEC.a
+US500.a
+BTCUSD.a

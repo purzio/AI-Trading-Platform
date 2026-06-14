@@ -1,0 +1,11 @@
+pip install pandas==3.0.1
+pip install pandas python-dotenv MetaTrader5
+pip install pandas==2.2.3 python-dotenv openai MetaTrader5
+import os
+import json
+import time
+import logging
+import re
+from pathlib import Path
+from datetime import datetime
+from dotenv import load_dotenv  
