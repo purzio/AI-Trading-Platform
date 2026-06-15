@@ -5,9 +5,10 @@ AI analysis layer (DeepSeek), a Tkinter control GUI, a self-hosted technical-
 analysis dashboard, performance attribution, and an offline backtester.
 
 > ⚠️ **Risk disclaimer.** This is experimental software for research and
-> education. Automated trading carries substantial risk of financial loss.
+> education Automated trading carries substantial risk of financial loss
 > Run it on a demo account first. No warranty of any kind — you are solely
 > responsible for any use and any losses. Nothing here is financial advice.
+<img width="970" height="796" alt="image" src="https://github.com/user-attachments/assets/fb1873e4-e0c4-42f9-bcd2-8958b846c8d1" />
 
 ---
 
